@@ -1,9 +1,8 @@
 # Copyright 2016 Tecnativa - Antonio Espinosa
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-import copy
-
 from odoo import fields, models
+from odoo.fields import Domain
 
 
 class MassMailing(models.Model):
@@ -11,7 +10,6 @@ class MassMailing(models.Model):
 
     def event_filtered_ids(self, model, domain, field="email"):
         field = field or "email"
-        domain = domain or []
         exclude_emails = []
         if self.event_id:
             exclude = self.exclude_event_state_ids.mapped("code")
@@ -26,20 +24,23 @@ class MassMailing(models.Model):
                 registrations = registrations.search(reg_domain)
             if registrations:
                 exclude_emails = registrations.mapped("email")
-        apply_domain = copy.deepcopy(domain)
+        # The domain can arrive as a list or as a Domain object (Odoo 19.0+)
+        apply_domain = Domain(domain or [])
         if exclude_emails:
-            apply_domain.append((field, "not in", exclude_emails))
+            apply_domain &= Domain(field, "not in", exclude_emails)
         rows = model.search(apply_domain)
         return rows.ids
 
     def _default_exclude_event_state_ids(self):
+        # All the states are wanted: the list is small and fixed by the data file
+        # pylint: disable=no-search-all
         return self.env["event.registration.state"].search([])
 
     event_id = fields.Many2one(string="Event related", comodel_name="event.event")
     exclude_event_state_ids = fields.Many2many(
         comodel_name="event.registration.state",
         string="Exclude",
-        default=_default_exclude_event_state_ids,
+        default=lambda self: self._default_exclude_event_state_ids(),
     )
 
     def _get_recipients(self):
