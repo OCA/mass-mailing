@@ -6,7 +6,7 @@
 {
     "name": "Mass mailing event",
     "summary": "Link mass mailing with event for excluding recipients",
-    "version": "18.0.1.0.0",
+    "version": "20.0.1.0.0",
     "category": "Marketing",
     "website": "https://github.com/OCA/mass-mailing",
     "author": "Tecnativa, Odoo Community Association (OCA)",
@@ -15,7 +15,7 @@
     "installable": True,
     "depends": ["mass_mailing", "event"],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/event_state_data.xml",
         "views/mailing_mailing_views.xml",
     ],

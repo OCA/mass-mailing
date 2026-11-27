@@ -4,6 +4,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from odoo import Command
+from odoo.fields import Domain
 from odoo.tests import tagged
 
 from odoo.addons.base.tests.common import BaseCommon
@@ -11,6 +12,9 @@ from odoo.addons.base.tests.common import BaseCommon
 
 @tagged("post_install", "-at_install")
 class TestMassMailingEventRegistrationExclude(BaseCommon):
+    # Permissions are not under test: run as superuser
+    _test_user_groups = None
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -56,7 +60,6 @@ class TestMassMailingEventRegistrationExclude(BaseCommon):
             self.env["mailing.mailing"]
             .create(
                 {
-                    "name": "Test subject",
                     "email_from": "from@example.com",
                     "mailing_model_id": self.env.ref(
                         "mass_mailing.model_mailing_contact"
@@ -102,7 +105,6 @@ class TestMassMailingEventRegistrationExclude(BaseCommon):
             self.env["mailing.mailing"]
             .create(
                 {
-                    "name": "Test subject",
                     "email_from": "from@example.com",
                     "mailing_model_id": self.env.ref("base.model_res_partner").id,
                     "mailing_domain": str(domain),
@@ -131,6 +133,7 @@ class TestMassMailingEventRegistrationExclude(BaseCommon):
         )
         self.assertEqual([self.partner_b.id], mass_mailing._get_recipients())
         self.assertEqual(1, mail_partner.search_count(domain))
+        self.assertEqual(1, mail_partner.search_count(Domain(domain)))
         self.assertEqual(0, mail_registration.search_count(domain_reg))
         self.registration.state = "draft"
         mass_mailing.write(
