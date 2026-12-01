@@ -37,7 +37,8 @@ class MailingContact(models.Model):
             return
         _self = self.with_context(mass_mailing_partner_writing=True)
         prev_partner = _self.partner_id
-        if "partner_id" not in vals:
+        # On create, also match when the web client sends an empty partner_id
+        if creating or "partner_id" not in vals:
             _self._set_partner()
         if creating or prev_partner != _self.partner_id:
             _self._onchange_partner_mass_mailing_partner()

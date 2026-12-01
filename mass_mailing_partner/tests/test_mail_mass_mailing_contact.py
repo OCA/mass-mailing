@@ -6,6 +6,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 
 from odoo.fields import Command
+from odoo.tests import Form
 from odoo.tools import mute_logger
 
 from ..hooks import post_init_hook
@@ -117,6 +118,15 @@ class MailMassMailingContactCase(base.BaseCase):
             }
         )
         self.check_mailing_contact_partner(contact_exta)
+
+    def test_create_mass_mailing_contact_from_form(self):
+        # The web client sends partner_id=False when it is left empty
+        with Form(self.env["mailing.contact"]) as contact_form:
+            contact_form.name = "Typed name"
+            contact_form.email = "partner@test.com"
+        contact = contact_form.record
+        self.assertEqual(contact.partner_id, self.partner)
+        self.check_mailing_contact_partner(contact)
 
     def test_write_mass_mailing_contact(self):
         contact = self.create_mailing_contact(
