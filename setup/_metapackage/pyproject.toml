@@ -1,0 +1,11 @@
+[project]
+name = "odoo-addons-oca-mass-mailing"
+version = "20.0.20261214.0"
+dependencies = [
+    "odoo-addon-mass_mailing_resend==20.0.*",
+]
+classifiers=[
+    "Programming Language :: Python",
+    "Framework :: Odoo",
+    "Framework :: Odoo :: 20.0",
+]
