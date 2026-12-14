@@ -1,7 +1,8 @@
 [project]
 name = "odoo-addons-oca-mass-mailing"
-version = "20.0.20261214.1"
+version = "20.0.20261214.2"
 dependencies = [
+    "odoo-addon-mass_mailing_list_dynamic==20.0.*",
     "odoo-addon-mass_mailing_partner==20.0.*",
     "odoo-addon-mass_mailing_resend==20.0.*",
 ]
