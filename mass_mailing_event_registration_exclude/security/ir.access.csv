@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_event_registration_state_group_user,event_registration_state group_user,event.registration.state,base.group_user,r,
