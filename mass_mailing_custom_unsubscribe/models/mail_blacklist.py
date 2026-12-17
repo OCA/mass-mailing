@@ -13,21 +13,21 @@ class MailBlackList(models.Model):
 
     def _get_metadata_message(self, message):
         if message and self.env.context.get("metadata"):
-            return Markup(
-                f"{message!s}<br/><br/><strong>METADATA</strong><hr/>"
-                f"<pre>{self.env.context.get('metadata')}</pre>"
+            return Markup("%s<br/><br/><strong>METADATA</strong><hr/><pre>%s</pre>") % (
+                message,
+                self.env.context["metadata"],
             )
 
     def _add(self, email, message=None):
-        metadata_msg = self._get_metadata_message(message)
-        if message and metadata_msg:
-            message = metadata_msg
-            self.metadata = self.env.context.get("metadata")
-        return super()._add(email, message)
+        message = self._get_metadata_message(message) or message
+        record = super()._add(email, message)
+        if self.env.context.get("metadata"):
+            record.metadata = self.env.context["metadata"]
+        return record
 
     def _remove(self, email, message=None):
-        metadata_msg = self._get_metadata_message(message)
-        if message and metadata_msg:
-            message = metadata_msg
-            self.metadata = self.env.context.get("metadata")
-        return super()._remove(email, message)
+        message = self._get_metadata_message(message) or message
+        record = super()._remove(email, message)
+        if self.env.context.get("metadata"):
+            record.metadata = self.env.context["metadata"]
+        return record

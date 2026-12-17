@@ -398,8 +398,8 @@ reasons for unsubscribing are visible.</p>
 <h2><a class="toc-backref" href="#toc-entry-1">Configuration</a></h2>
 <p>In order to redirect direct unsubscriptions to the Mailing Subscriptions
 form, you need to create the system parameter
-<tt class="docutils literal">mass_mailing.mailing_lists_unsubscribe_manager_redirect</tt> with value
-<tt class="docutils literal">1</tt>. Otherwise, the redirect won’t happen.</p>
+<tt class="docutils literal">mass_mailing.mailing_lists_unsubscribe_redirect</tt> with value <tt class="docutils literal">1</tt>.
+Otherwise, the redirect won’t happen.</p>
 </div>
 <div class="section" id="usage">
 <h2><a class="toc-backref" href="#toc-entry-2">Usage</a></h2>
@@ -409,11 +409,12 @@ form, you need to create the system parameter
 <li>Edit your mass mailing at wish, but remember to add a snippet from
 <em>Footers</em>, so people have an <em>Unsubscribe</em> link.</li>
 <li>Send it.</li>
-<li>If somebody gets unsubscribed, you will see logs about that under
-<em>Email Marketing &gt; Reporting &gt; Opt-Out report (List view) &gt; Choose
-one</em></li>
-<li>Choose a Newsletter with Opt Out, open this record and see Metadata
-field</li>
+<li>If somebody gets unsubscribed, activate the developer mode and go to
+<em>Email Marketing &gt; Reporting &gt; Opt-Out Report</em>.</li>
+<li>In the list view, show the optional <em>Metadata</em> column. Clicking a
+line opens the mailing contact, not the subscription.</li>
+<li>For contacts added to the blocklist, the metadata is also logged in
+the chatter of the blocklist record.</li>
 </ol>
 </div>
 <div class="section" id="bug-tracker">

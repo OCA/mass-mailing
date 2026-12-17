@@ -1,5 +1,6 @@
 # Copyright 2016 Jairo Llopis <jairo.llopis@tecnativa.com>
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
+from markupsafe import Markup
 from werkzeug import urls
 
 from odoo.fields import Command
@@ -15,11 +16,7 @@ class UICase(BaseCommon, HttpCase):
     _test_user_groups = None
 
     def _set_unsubscribe_url(self, res_id):
-        """Set the unsubscription link of ``self.email`` for ``res_id``.
-
-        Mails are not sent during tests, so the link is built with the same
-        method that renders it in the mail body.
-        """
+        # Mails are not sent in tests: build the link the mail body would have
         url = self.mailing._get_unsubscribe_url(self.email, res_id)
         self.assertTrue(urls.url_parse(url).decode_query().get("hash_token"))
         self.assertTrue(url.startswith(self.domain))
@@ -52,15 +49,11 @@ class UICase(BaseCommon, HttpCase):
         self.mailing = self.env["mailing.mailing"].create(
             {
                 "mailing_model_id": self.env.ref("mass_mailing.model_mailing_list").id,
-                "contact_list_ids": [(6, 0, [self.lists[0].id, self.lists[3].id])],
+                "contact_list_ids": [Command.set([self.lists[0].id, self.lists[3].id])],
                 "reply_to_mode": "update",
                 "subject": "Test",
             }
         )
-
-    def tearDown(self):
-        del self.email, self.lists, self.contact, self.mailing, self.url
-        super().tearDown()
 
     def test_contact_unsubscription(self):
         """Test a mass mailing contact that wants to unsubscribe."""
@@ -96,22 +89,36 @@ class UICase(BaseCommon, HttpCase):
         self.assertTrue("REMOTE_ADDR" in "".join(blacklist.message_ids.mapped("body")))
 
     def test_mailing_unsubscribe_redirect(self):
-        """Test that /confirm_unsubscribe redirects to /unsubscribe."""
-        # Create parameter to enable redirect
+        """An anonymous recipient is redirected and unsubscribed from the list."""
         self.env["ir.config_parameter"].sudo().set_bool(
             "mass_mailing.mailing_lists_unsubscribe_redirect", True
         )
-        # Change mailing to be sent to partner
-        partner_id = self.env["res.partner"].name_create(
-            f"Demo Partner <{self.email}>"
-        )[0]
-        self.mailing.mailing_model_id = self.env.ref("base.model_res_partner")
-        self.mailing.mailing_domain = repr(
-            [("is_blacklisted", "=", False), ("id", "=", partner_id)]
-        )
-        self._set_unsubscribe_url(partner_id)
+        self._set_unsubscribe_url(self.contact.id)
         result = self.url_open(self.url, allow_redirects=False)
-        self.assertTrue(result.ok)
         self.assertTrue(result.is_redirect)
         self.assertFalse(result.is_permanent_redirect)
-        self.assertIn("/unsubscribe", result.next.url)
+        location = urls.url_parse(result.headers["Location"])
+        self.assertEqual(location.path, f"/mailing/{self.mailing.id}/unsubscribe")
+        self.assertEqual(
+            location.decode_query().to_dict(),
+            urls.url_parse(self.url).decode_query().to_dict(),
+        )
+        # Follow the redirect as the public user
+        self.assertEqual(self.url_open(self.url).status_code, 200)
+        subscription = self.contact.subscription_ids.filtered(
+            lambda sub: sub.list_id == self.lists[0]
+        )
+        self.assertTrue(subscription.opt_out)
+        self.assertIn("REMOTE_ADDR", subscription.metadata)
+
+    def test_blacklist_metadata(self):
+        """Blocklist metadata is stored and escaped in the chatter."""
+        blacklist = (
+            self.env["mail.blacklist"]
+            .with_context(metadata="HTTP_USER_AGENT: <b>bold</b>")
+            ._add(self.email, message=Markup("<p>Unsubscribed</p>"))
+        )
+        self.assertEqual(blacklist.metadata, "HTTP_USER_AGENT: <b>bold</b>")
+        body = blacklist.message_ids[:1].body
+        self.assertIn("<p>Unsubscribed</p>", body)
+        self.assertIn("&lt;b&gt;bold&lt;/b&gt;", body)

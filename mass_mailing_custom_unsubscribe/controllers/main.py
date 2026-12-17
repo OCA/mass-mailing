@@ -20,11 +20,10 @@ class CustomUnsubscribe(MassMailController):
             .sudo()
             .get_bool("mass_mailing.mailing_lists_unsubscribe_redirect")
         ):
-            # Redirect to mailing_unsubscribe() route
-            return request.redirect(
-                request.httprequest.path.replace(
-                    "/confirm_unsubscribe", "/unsubscribe"
-                ),
+            # Redirect to mailing_unsubscribe() route, keeping the link credentials
+            return request.redirect_query(
+                f"/mailing/{mailing_id}/unsubscribe",
+                {"document_id": document_id, "email": email, "hash_token": hash_token},
                 code=302,
             )
         return super().mailing_confirm_unsubscribe(
@@ -33,6 +32,8 @@ class CustomUnsubscribe(MassMailController):
 
     def _mailing_unsubscribe_from_list(self, mailing, document_id, email, hash_token):
         self._add_metadata()
+        # The mailing was browsed before the context got the metadata
+        mailing = mailing.with_context(metadata=request.env.context["metadata"])
         return super()._mailing_unsubscribe_from_list(
             mailing, document_id, email, hash_token
         )
